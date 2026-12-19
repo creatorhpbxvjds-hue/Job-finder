@@ -1,7 +1,7 @@
-
 {
   "name": "Job Finder",
   "short_name": "Jobs",
+  "description": "Find jobs and apply easily",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

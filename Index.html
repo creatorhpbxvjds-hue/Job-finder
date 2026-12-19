@@ -1,1 +1,203 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>Job Finder</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f4f6fb; color: #1a2233; }
+  header { background: #2563EB; color: #fff; padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+    font-size: 20px; font-weight: 700; letter-spacing: 0.5px; position: sticky; top: 0; z-index: 5; }
+  .wrap { padding: 12px 14px 40px; max-width: 720px; margin: 0 auto; }
+  input[type=search] { width: 100%; padding: 12px 14px; border: 2px solid #dde3ee; border-radius: 10px;
+    font-size: 15px; background: #fff; outline: none; }
+  input[type=search]:focus { border-color: #2563EB; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { flex: 1; padding: 10px; border: 2px solid #2563EB; background: #fff; color: #2563EB;
+    border-radius: 10px; font-size: 14px; font-weight: 600; }
+  .btn.active { background: #2563EB; color: #fff; }
+  .status { color: #6b7a92; font-size: 13px; margin: 12px 2px 6px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(20,40,80,0.06); display: flex; gap: 10px; align-items: flex-start; }
+  .card .grow { flex: 1; min-width: 0; }
+  .card h3 { font-size: 16px; margin-bottom: 3px; line-height: 1.3; }
+  .card .co { font-size: 14px; color: #334; margin-bottom: 4px; }
+  .card .meta { font-size: 12.5px; color: #6b7a92; }
+  .save { background: none; border: none; font-size: 22px; padding: 4px; cursor: pointer; color: #c9d3e2; }
+  .save.on { color: #F59E0B; }
+  .empty { text-align: center; color: #6b7a92; padding: 40px 20px; font-size: 14px; }
+  #detail { display: none; }
+  #detail.show { display: block; }
+  #list.hide { display: none; }
+  .back { background: none; border: none; color: #fff; font-size: 15px; padding: 0; margin-right: 10px; }
+  #detail h2 { font-size: 22px; line-height: 1.25; margin-bottom: 4px; }
+  #detail .co { font-size: 15px; color: #334; margin-bottom: 6px; }
+  #detail .meta { font-size: 13px; color: #6b7a92; margin-bottom: 18px; }
+  #detail .desc { background: #fff; border-radius: 12px; padding: 16px; font-size: 15px;
+    line-height: 1.55; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(20,40,80,0.06); }
+  .apply { display: block; width: 100%; padding: 14px; background: #2563EB; color: #fff;
+    border: none; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center;
+    text-decoration: none; }
+</style>
+</head>
+<body>
+<header id="hdr">Job Finder</header>
+<div class="wrap">
+  <div id="list">
+    <input id="search" type="search" placeholder="Search jobs, company, location…">
+    <div class="row">
+      <button id="savedToggle" class="btn">Show saved</button>
+      <button id="refresh" class="btn">Refresh</button>
+    </div>
+    <div id="status" class="status">Loading…</div>
+    <div id="jobs"></div>
+  </div>
+  <div id="detail">
+    <h2 id="dTitle"></h2>
+    <div class="co" id="dCompany"></div>
+    <div class="meta" id="dMeta"></div>
+    <div class="desc" id="dDesc"></div>
+    <a class="apply" id="dApply" target="_blank" rel="noopener">Apply now</a>
+  </div>
+</div>
+
+<script>
+const SAMPLE = [
+  {id:"1", title:"Junior Android Developer", company:"Bluepeak Labs", location:"Bengaluru, IN", type:"Full-time", salary:"₹4–7 LPA", description:"Build and maintain Android features in Kotlin. Familiarity with Jetpack and REST APIs required.", applyUrl:"https://example.com/apply/1"},
+  {id:"2", title:"Frontend Engineer (React)", company:"Nimbus Softworks", location:"Remote", type:"Full-time", salary:"₹6–12 LPA", description:"Work on customer-facing dashboards with React and TypeScript. Remote-first team.", applyUrl:"https://example.com/apply/2"},
+  {id:"3", title:"Data Analyst", company:"Fernway Analytics", location:"Hyderabad, IN", type:"Full-time", salary:"₹5–9 LPA", description:"SQL, Python, and dashboards. Strong statistics background preferred.", applyUrl:"https://example.com/apply/3"},
+  {id:"4", title:"Backend Engineer (Go)", company:"Copperfield Systems", location:"Pune, IN", type:"Full-time", salary:"₹8–15 LPA", description:"Design and ship Go microservices. Experience with Postgres and Kubernetes a plus.", applyUrl:"https://example.com/apply/4"},
+  {id:"5", title:"UI/UX Designer", company:"Lumen Studio", location:"Mumbai, IN", type:"Contract", salary:"₹40k–70k / month", description:"Design mobile and web interfaces. Figma-first workflow.", applyUrl:"https://example.com/apply/5"},
+  {id:"6", title:"DevOps Engineer", company:"Hexa Cloud", location:"Remote", type:"Full-time", salary:"₹10–18 LPA", description:"AWS / GCP infrastructure, CI/CD pipelines, IaC with Terraform.", applyUrl:"https://example.com/apply/6"},
+  {id:"7", title:"QA Automation Engineer", company:"Strata Quality", location:"Chennai, IN", type:"Full-time", salary:"₹4–8 LPA", description:"Write and maintain automated test suites for web and mobile.", applyUrl:"https://example.com/apply/7"},
+  {id:"8", title:"Technical Support Specialist", company:"Harborline IT", location:"Noida, IN", type:"Part-time", salary:"₹25k–40k / month", description:"Handle Tier-1 tickets for enterprise clients. Rotational shifts.", applyUrl:"https://example.com/apply/8"},
+  {id:"9", title:"Machine Learning Engineer", company:"Orbital AI", location:"Remote", type:"Full-time", salary:"₹15–25 LPA", description:"Train and deploy ML models. PyTorch + MLOps experience.", applyUrl:"https://example.com/apply/9"},
+  {id:"10", title:"Product Manager", company:"Grayford Tech", location:"Bengaluru, IN", type:"Full-time", salary:"₹15–22 LPA", description:"Own roadmap for a B2B SaaS product. 4+ years PM experience.", applyUrl:"https://example.com/apply/10"}
+];
+
+let allJobs = SAMPLE;
+let savedIds = new Set(JSON.parse(localStorage.getItem("saved") || "[]"));
+let savedOnly = false;
+let query = "";
+
+const $ = id => document.getElementById(id);
+const jobsEl = $("jobs");
+const statusEl = $("status");
+
+function save() { localStorage.setItem("saved", JSON.stringify([...savedIds])); }
+
+function render() {
+  const q = query.trim().toLowerCase();
+  const list = allJobs.filter(j => {
+    const matches = !q || j.title.toLowerCase().includes(q) ||
+      j.company.toLowerCase().includes(q) || j.location.toLowerCase().includes(q) ||
+      j.type.toLowerCase().includes(q);
+    return matches && (!savedOnly || savedIds.has(j.id));
+  });
+  statusEl.textContent = `${list.length} job${list.length === 1 ? "" : "s"}`;
+  if (!list.length) {
+    jobsEl.innerHTML = `<div class="empty">No jobs match your filter.</div>`;
+    return;
+  }
+  jobsEl.innerHTML = list.map(j => `
+    <div class="card" data-id="${j.id}">
+      <div class="grow">
+        <h3>${esc(j.title)}</h3>
+        <div class="co">${esc(j.company)}</div>
+        <div class="meta">${esc(j.location)} · ${esc(j.type)} · ${esc(j.salary)}</div>
+      </div>
+      <button class="save ${savedIds.has(j.id) ? "on" : ""}" data-save="${j.id}"
+        aria-label="Save">${savedIds.has(j.id) ? "★" : "☆"}</button>
+    </div>
+  `).join("");
+
+  jobsEl.querySelectorAll(".card").forEach(card => {
+    card.addEventListener("click", e => {
+      if (e.target.dataset.save) {
+        e.stopPropagation();
+        const id = e.target.dataset.save;
+        savedIds.has(id) ? savedIds.delete(id) : savedIds.add(id);
+        save(); render();
+        return;
+      }
+      const id = card.dataset.id;
+      const job = allJobs.find(x => x.id === id);
+      if (job) openDetail(job);
+    });
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function openDetail(job) {
+  $("list").classList.add("hide");
+  $("detail").classList.add("show");
+  $("hdr").innerHTML = `<button class="back" onclick="back()">← Back</button>`;
+  $("dTitle").textContent = job.title;
+  $("dCompany").textContent = job.company;
+  $("dMeta").textContent = `${job.location} · ${job.type} · ${job.salary}`;
+  $("dDesc").textContent = job.description;
+  $("dApply").href = job.applyUrl || "#";
+  window.scrollTo(0, 0);
+}
+
+window.back = function() {
+  $("detail").classList.remove("show");
+  $("list").classList.remove("hide");
+  $("hdr").textContent = "Job Finder";
+};
+
+$("search").addEventListener("input", e => { query = e.target.value; render(); });
+$("savedToggle").addEventListener("click", () => {
+  savedOnly = !savedOnly;
+  $("savedToggle").classList.toggle("active", savedOnly);
+  $("savedToggle").textContent = savedOnly ? "Show all" : "Show saved";
+  render();
+});
+$("refresh").addEventListener("click", async () => {
+  statusEl.textContent = "Loading…";
+  try {
+    const r = await fetch("https://remotive.com/api/remote-jobs?limit=20", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    if (Array.isArray(data.jobs) && data.jobs.length) {
+      allJobs = data.jobs.map((j, i) => ({
+        id: String(j.id || i),
+        title: j.title || "Untitled",
+        company: j.company_name || "Unknown",
+        location: j.candidate_required_location || "Remote",
+        type: j.job_type || "Full-time",
+        salary: j.salary || "Not disclosed",
+        description: (j.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 800),
+        applyUrl: j.url || ""
+      }));
+      render();
+      return;
+    }
+  } catch (e) {
+  }
+  allJobs = SAMPLE;
+  render();
+});
+
+render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
